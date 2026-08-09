@@ -54,24 +54,33 @@
     scene.add(spark);
     localFrame.add(camera);
 
-    // --- AUDIO CONFIGURATION ---
+    // --- AUDIO CONFIGURATION (RÄUMLICH / 3D FOR VR) ---
     const listener = new THREE.AudioListener();
     camera.add(listener);
 
-    const sound = new THREE.Audio(listener);
+    const sound = new THREE.PositionalAudio(listener);
     const audioLoader = new THREE.AudioLoader();
 
-    const audioFileName = "Way Back Home - Simon Herody.mp3";
+    // WICHTIG: Ändern Sie den Namen der MP3-Datei auf GitHub ebenfalls in "audio.mp3"
+    const audioFileName = "audio.mp3";
     audioLoader.load(`${URL_BASE}/${audioFileName}`, function (buffer) {
       sound.setBuffer(buffer);
+      sound.setRefDistance(2);   // Distanz, ab der der Ton leiser wird
+      sound.setMaxDistance(20);  // Max. Hörweite
       sound.setLoop(true);
-      sound.setVolume(0.5); // Lautstärke von 0.0 bis 1.0
+      sound.setVolume(1.0);
     }, undefined, function (error) {
       console.warn("Fehler beim Laden der Audiodatei:", error);
     });
 
-    // Browser-Autoplay-Sperre umgehen (startet bei erster Interaktion)
-    const playAudioOnInteraction = () => {
+    // Soundquelle 2 Meter vor dem Kamerasatrtpunkt platzieren
+    const soundMesh = new THREE.Group();
+    soundMesh.position.set(0, 1, -2);
+    soundMesh.add(sound);
+    scene.add(soundMesh);
+
+    // Funktion zum verlässlichen Entsperren des AudioContexts
+    const startAudio = () => {
       if (listener.context.state === "suspended") {
         listener.context.resume();
       }
@@ -80,9 +89,11 @@
       }
     };
 
-    window.addEventListener("click", playAudioOnInteraction, { once: true });
-    window.addEventListener("touchstart", playAudioOnInteraction, { once: true });
-    // ----------------------------
+    // Event-Listener für Interaktion auf Desktop, Touch & VR
+    window.addEventListener("click", startAudio);
+    window.addEventListener("touchstart", startAudio);
+    window.addEventListener("pointerdown", startAudio);
+    // --------------------------------------------------
 
     const stats = new Stats();
     document.body.appendChild(stats.dom);
@@ -198,7 +209,7 @@
       },
       onEnterXr: () => {
         console.log("Enter XR");
-        playAudioOnInteraction(); // Audio auch beim Wechsel in den VR-Modus sicherstellen
+        startAudio(); // Ton explizit beim Start der VR-Session aktivieren
       },
       onExitXr: () => {
         console.log("Exit XR");
@@ -249,3 +260,4 @@
 </body>
 
 </html>
+
